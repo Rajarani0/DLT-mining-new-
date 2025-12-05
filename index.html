@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mining DApp - Claim Daily Rewards</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3@1.8.0/dist/web3.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    :root {
+      --primary: #00d4ff;
+      --success: #51cf66;
+      --danger: #ff6b6b;
+      --bg: #0f0f23;
+      --card: #1a1a2e;
+      --input: #16213e;
+      --text: #ffffff;
+      --gray: #bbbbbb;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: linear-gradient(135deg, #0f0f23, #16213e);
+      color: var(--text);
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 15px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: rgba(26, 26, 46, 0.7);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 209, 255, 0.2);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(90deg, #00d4ff, #51cf66);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .connect-wallet {
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin: 10px 0;
+    }
+
+    .btn-connect {
+      background: var(--primary);
+      color: #000;
+    }
+
+    .btn-claim {
+      background: var(--success);
+      color: white;
+      font-size: 1.4rem;
+      padding: 20px;
+    }
+
+    .btn-withdraw {
+      background: #ffd43b;
+      color: #000;
+    }
+
+    button:disabled {
+      background: #555 !important;
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 16px;
+      margin: 15px 0;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    .balance-card {
+      text-align: center;
+      background: linear-gradient(135deg, #16213e, #1a1a2e);
+      padding: 25px;
+      border-radius: 20px;
+      border: 2px solid var(--primary);
+    }
+
+    .balance-label {
+      font-size: 1.1rem;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+
+    .balance-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin: 20px 0;
+    }
+
+    .info-item {
+      background: var(--input);
+      padding: 15px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid var(--primary);
+    }
+
+    .info-item strong {
+      display: block;
+      color: var(--primary);
+      font-size: 1.3rem;
+      margin-bottom: 5px;
+    }
+
+    .referral-box {
+      background: var(--input);
+      padding: 15px;
+      border-radius: 12px;
+      word-break: break-all;
+      border: 1px solid var(--success);
+      text-align: center;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+
+    .copy-btn {
+      background: var(--success);
+      color: white;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    .status {
+      text-align: center;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    .loading { background: #2d1b69; color: #bb86fc; }
+    .success { background: #1e3a2d; color: var(--success); }
+    .error { background: #3a1b1e; color: var(--danger); }
+
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      padding: 20px;
+      color: #777;
+      font-size: 0.9rem;
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 2.2rem; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><i class="fas fa-gem"></i> Daily Mining</h1>
+      <p>Join & Claim Daily Rewards</p>
+    </header>
+
+    <div class="connect-wallet">
+      <button id="connectBtn" class="btn-connect">
+        <i class="fas fa-wallet"></i> Connect Wallet
+      </button>
+      <div id="account" style="margin-top: 10px; font-weight: bold;"></div>
+    </div>
+
+    <div id="userSection" style="display: none;">
+      <div class="balance-card">
+        <div class="balance-label">Available to Claim</div>
+        <div class="balance-value" id="claimableAmount">0.00</div>
+        <button id="claimBtn" class="btn-claim" disabled>
+          <i class="fas fa-gift"></i> CLAIM DAILY REWARD
+        </button>
+      </div>
+
+      <div class="card">
+        <h3 style="text-align:center; color:var(--primary); margin-bottom:15px;">
+          <i class="fas fa-user"></i> Your Dashboard
+        </h3>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <strong id="miningBalance">0</strong>
+            Mining Balance
+          </div>
+          <div class="info-item">
+            <strong id="walletBalance">0</strong>
+            Wallet Balance
+          </div>
+          <div class="info-item">
+            <strong id="dailyReward">-</strong>
+            Daily Reward
+          </div>
+          <div class="info-item">
+            <strong id="nextClaim">-</strong>
+            Next Claim In
+          </div>
+        </div>
+
+        <button id="withdrawBtn" class="btn-withdraw" disabled>
+          <i class="fas fa-paper-plane"></i> Withdraw to Wallet
+        </button>
+        <div id="withdrawStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="text-align:center; color:var(--success);">
+          <i class="fas fa-users"></i> Invite & Earn More
+        </h3>
+        <p style="text-align:center; opacity:0.9; margin-bottom:10px;">
+          Share your referral link and earn bonus when friends join!
+        </p>
+        <div class="referral-box" id="referralLink">
+          Loading your link...
+        </div>
+        <button class="copy-btn" onclick="copyReferral()">
+          <i class="fas fa-copy"></i> Copy Link
+        </button>
+      </div>
+    </div>
+
+    <div id="joinSection" style="display: none;">
+      <div class="card">
+        <h3 style="text-align:center; color:var(--primary);">
+          <i class="fas fa-handshake"></i> Join the Network
+        </h3>
+        <p style="text-align:center; margin:20px 0;">
+          Join with a referral to get <strong>JOIN BONUS</strong> instantly!
+        </p>
+        <button id="joinBtn" class="btn-connect">
+          <i class="fas fa-sign-in-alt"></i> Join Now (Free)
+        </button>
+      </div>
+    </div>
+
+    <div id="status" class="status" style="margin-top:15px;"></div>
+
+    <footer>
+      Contract: <code>0x96efE3...8493</code><br>
+      <a href="https://bscscan.com/address/0x96efE3AafE88CDdCbfeB8a4ABeDBBa8F04978493" target="_blank">
+        View on BSCScan →
+      </a>
+    </footer>
+  </div>
+
+  <script>
+    const contractAddress = "0x96efE3AafE88CDdCbfeB8a4ABeDBBa8F04978493";
+    const abi = [{"inputs":[],"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"Claimed","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"DepositedTokens","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"FeeCollected","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":true,"internalType":"address","name":"sponsor","type":"address"}],"name":"Joined","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Transfer","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"Withdrawn","type":"event"},{"inputs":[],"name":"CLAIM_INTERVAL","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"DAILY_REWARD","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"JOIN_BONUS","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"SPONSOR_BONUS","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"WITHDRAW_FEE_BNB","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"user","type":"address"}],"name":"canClaim","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"claim","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"join","inputs":[{"internalType":"address","name":"sponsor","type":"address"}],"outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"lastClaimTime","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"miningBalance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"user","type":"address"}],"name":"miningBalanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"sponsorOf","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"withdraw","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"walletBalance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}];
+
+    let web3, contract, account;
+
+    const statusEl = document.getElementById("status");
+    const accountEl = document.getElementById("account");
+    const userSection = document.getElementById("userSection");
+    const joinSection = document.getElementById("joinSection");
+
+    async function init() {
+      if (!window.ethereum) {
+        alert("Please install MetaMask!");
+        return;
+      }
+      web3 = new Web3(window.ethereum);
+      contract = new web3.eth.Contract(abi, contractAddress);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const ref = urlParams.get('ref');
+      if (ref && web3.utils.isAddress(ref)) {
+        localStorage.setItem("referrer", ref);
+      }
+    }
+
+    async function connectWallet() {
+      try {
+        await window.ethereum.request({ method: 'eth_requestAccounts' });
+        await switchToBSC();
+        const accounts = await web3.eth.getAccounts();
+        account = accounts[0];
+        accountEl.innerHTML = `<i class="fas fa-check-circle" style="color:#51cf66"></i> \( {account.slice(0,10)}... \){account.slice(-8)}`;
+        document.getElementById("connectBtn").innerHTML = "Connected";
+        document.getElementById("connectBtn").disabled = true;
+        await loadUserData();
+      } catch (err) {
+        statusEl.innerHTML = `<div class="error">Connection failed!</div>`;
+      }
+    }
+
+    async function switchToBSC() {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: '0x38' }],
+        });
+      } catch (error) {
+        if (error.code === 4902) {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: '0x38',
+              chainName: 'BNB Smart Chain',
+              nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+              rpcUrls: ['https://bsc-dataseed.binance.org/'],
+              blockExplorerUrls: ['https://bscscan.com']
+            }]
+          });
+        }
+      }
+    }
+
+    async function loadUserData() {
+      try {
+        const isJoined = (await contract.methods.sponsorOf(account).call()) !== "0x0000000000000000000000000000000000000000";
+        const canClaim = await contract.methods.canClaim(account).call();
+
+        const miningBal = await contract.methods.miningBalanceOf(account).call();
+        const walletBal = await contract.methods.walletBalance(account).call();
+        const dailyReward = await contract.methods.DAILY_REWARD().call();
+        const lastClaim = await contract.methods.lastClaimTime(account).call();
+
+        document.getElementById("miningBalance").innerText = (miningBal / 1e18).toFixed(4);
+        document.getElementById("walletBalance").innerText = (walletBal / 1e18).toFixed(4);
+        document.getElementById("dailyReward").innerText = (dailyReward / 1e18).toFixed(2);
+
+        const next = 24*60*60 - (Date.now()/1000 - lastClaim);
+        document.getElementById("nextClaim").innerText = next > 0 ? formatTime(next) : "Now!";
+
+        document.getElementById("claimableAmount").innerText = canClaim ? (dailyReward / 1e18).toFixed(2) : "0.00";
+        document.getElementById("claimBtn").disabled = !canClaim;
+
+        document.getElementById("withdrawBtn").disabled = walletBal == 0;
+
+        if (isJoined) {
+          userSection.style.display = "block";
+          joinSection.style.display = "none";
+          setupReferralLink();
+        } else {
+          userSection.style.display = "none";
+          joinSection.style.display = "block";
+        }
+      } catch (err) {
+        console.log(err);
+      }
+    }
+
+    function setupReferralLink() {
+      const link = `\( {window.location.origin} \){window.location.pathname}?ref=${account}`;
+      document.getElementById("referralLink").innerText = link;
+    }
+
+    function copyReferral() {
+      navigator.clipboard.writeText(document.getElementById("referralLink").innerText);
+      alert("Referral link copied!");
+    }
+
+    function formatTime(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = Math.floor(seconds % 60);
+      return `\( {h}h \){m}m ${s}s`;
+    }
+
+    // Button Actions
+    document.getElementById("connectBtn").onclick = connectWallet;
+
+    document.getElementById("claimBtn").onclick = async () => {
+      statusEl.innerHTML = `<div class="loading">Claiming reward...</div>`;
+      try {
+        await contract.methods.claim().send({ from: account });
+        statusEl.innerHTML = `<div class="success">Claimed Successfully!</div>`;
+        loadUserData();
+      } catch (err) {
+        statusEl.innerHTML = `<div class="error">Claim failed: ${err.message.split("(")[0]}</div>`;
+      }
+    };
+
+    document.getElementById("withdrawBtn").onclick = async () => {
+      const bal = await contract.methods.walletBalance(account).call();
+      if (bal == 0) return;
+      statusEl.innerHTML = `<div class="loading">Withdrawing...</div>`;
+      try {
+        await contract.methods.withdraw(bal).send({ from: account });
+        statusEl.innerHTML = `<div class="success">Withdrawn to wallet!</div>`;
+        loadUserData();
+      } catch (err) {
+        statusEl.innerHTML = `<div class="error">Withdraw failed!</div>`;
+      }
+    };
+
+    document.getElementById("joinBtn").onclick = async () => {
+      let sponsor = localStorage.getItem("referrer") || "0x0000000000000000000000000000000000000000";
+      if (!web3.utils.isAddress(sponsor)) sponsor = "0x0000000000000000000000000000000000000000";
+      statusEl.innerHTML = `<div class="loading">Joining network...</div>`;
+      try {
+        await contract.methods.join(sponsor).send({ from: account });
+        statusEl.innerHTML = `<div class="success">Joined Successfully!</div>`;
+        loadUserData();
+      } catch (err) {
+        statusEl.innerHTML = `<div class="error">Join failed!</div>`;
+      }
+    };
+
+    // Auto connect + periodic update
+    window.onload = async () => {
+      await init();
+      if (window.ethereum?.selectedAddress) {
+        account = window.ethereum.selectedAddress;
+        await connectWallet();
+      }
+      setInterval(() => {
+        if (account) loadUserData();
+      }, 10000);
+    };
+  </script>
+</body>
+</html>
